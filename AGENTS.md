@@ -1,27 +1,8 @@
-# AGENTS.md
+# Agent collaboration rules
 
-本文件约定在本仓库内协作的规则。本项目是独立仓库，禁止引入或混用其他历史项目代码。
-
-## 隔离铁律
-
-- 禁止从 `laoqu_v38*`、用户主目录零散脚本、WorkBuddy 等旧项目复制业务代码
-- 禁止硬编码密钥；密钥只放在 `.env`（已加入 `.gitignore`）
-- 依赖只通过 `requirements.txt` / `pyproject.toml` 声明
-
-## 架构原则
-
-- 代码放在 `src/laoqu_agent/` 包内
-- 模块职责清晰，便于扩展
-- Python 3.11+，优先类型注解
-- 改动保持可测试、可回滚
-
-## 测试
-
-```bash
-pytest
-```
-
-## 提交
-
-- 提交信息说明「改了什么、为什么」
-- 不提交 `.env`、密钥、本地缓存
+- This repository is a standalone open-source project; it does not import from or depend on any private trading codebase.
+- **Paper-only**: never add exchange API credentials, live order endpoints, or leverage > 1.0.
+- Every governance decision must go through `IronLawEngine` and write an `AuditLog` event.
+- `TradingConfig` is frozen; changes to iron-law fields must be a reviewed PR, not a runtime override.
+- Add a failing test first for any bug fix, then fix it, then run `pytest`.
+- Keep the core dependency-free (Python stdlib); dev dependencies are pinned in `requirements.txt`.
