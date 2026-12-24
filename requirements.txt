@@ -1,2 +1,3 @@
-python-dotenv>=1.0.0
-pytest>=8.0.0
+# Core runtime uses Python standard library only.
+# Development / test dependency (pinned):
+pytest==8.3.4
