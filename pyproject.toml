@@ -1,22 +1,26 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "laoqu-agent"
-version = "0.1.0"
-description = "Independent AI Agent project (isolated from legacy laoqu_v38)"
+version = "0.2.0"
+description = "Safety-first, paper-only AI governance skeleton for quantitative trading automation"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.10"
 license = { text = "MIT" }
-dependencies = [
-  "python-dotenv>=1.0.0",
+authors = [{ name = "LAOQU", url = "https://github.com/quweichang77" }]
+keywords = ["quantitative-trading", "agent", "risk-management", "paper-trading", "governance"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Office/Business :: Financial :: Investment",
 ]
 
 [project.optional-dependencies]
-dev = [
-  "pytest>=8.0.0",
-]
+dev = ["pytest==8.3.4"]
 
 [project.scripts]
 laoqu-agent = "laoqu_agent.main:main"
@@ -25,5 +29,5 @@ laoqu-agent = "laoqu_agent.main:main"
 where = ["src"]
 
 [tool.pytest.ini_options]
-pythonpath = ["src"]
 testpaths = ["tests"]
+pythonpath = ["src"]
