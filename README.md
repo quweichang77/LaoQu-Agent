@@ -1,62 +1,104 @@
 # LaoQu-Agent
 
-独立的 AI Agent 项目（与 laoqu_v38 等历史项目完全分离，互不引用、互不依赖）。
+**Safety-first, paper-only AI governance skeleton for quantitative trading automation.**
 
-## 项目定位
+LaoQu-Agent is the open-source, reduced edition of the governance core behind LQ-V41-2 ("Laoqu Profit Engine"), a multi-node automated trading research system. It is a **standalone project**: it does not import from, reference, or depend on any private trading codebase.
 
-从零开始的 Agent 工程骨架，用于后续扩展对话、工具调用与自动化工作流。
+The gap it fills: most open-source trading bots optimise for *placing orders*. Very few ship reusable **risk gates**, **tamper-evident decision audit logs**, or a **multi-expert committee** with hard human-in-the-loop constraints. This repo releases that governance layer under the MIT license for quant researchers, independent developers, and education.
 
-## 目录结构
+> **Safety notice:** This edition is permanently **paper-only**. There are no exchange adapters, no order endpoints, no API keys, and no leverage above 1.0. It is a research and governance framework, not financial advice.
+
+## Architecture
 
 ```text
-LaoQu-Agent/
-├── src/
-│   └── laoqu_agent/     # 主代码包
-│       ├── __init__.py
-│       ├── __main__.py
-│       ├── main.py
-│       └── config.py
-├── tests/               # 测试
-├── .env.example         # 环境变量示例
-├── AGENTS.md            # 协作约定
-├── requirements.txt
-├── pyproject.toml
-└── README.md
+                    ┌────────────────────────────┐
+   proposal ───────▶ │   LLMCommittee (5 experts) │  2/3 majority + 60% confidence
+                    └─────────────┬──────────────┘
+                                  ▼
+                    ┌────────────────────────────┐
+                    │  IronLawEngine / RiskGate   │  frozen config, no leverage bypass,
+                    │  + HUMAN_EXECUTION_GATE     │  no weakened stop-loss, no rule drift
+                    └─────────────┬──────────────┘
+                                  ▼
+                    ┌────────────────────────────┐
+                    │  TuitionSimulator (paper)   │  preserves failure samples as
+                    │  + GeneticOptimizer         │  "tuition budget" learning data
+                    └─────────────┬──────────────┘
+                                  ▼
+                    ┌────────────────────────────┐
+                    │  AuditLog (SHA-256 chain)   │  every decision is verifiable
+                    └────────────────────────────┘
 ```
 
-## 快速开始
+## What's inside
+
+| Module | Responsibility |
+|---|---|
+| `config.py` | Frozen `TradingConfig`, five forbidden live capabilities, model whitelist/blacklist, Iron Law fingerprint |
+| `committee.py` | Five-expert committee: 2/3 majority vote AND 60% confidence threshold; pluggable `Reviewer` protocol for real LLM reviewers |
+| `risk.py` | Pre-trade risk gate: detects leverage bypass, stop-loss weakening, position overruns, override fields; production take-profit/stop-loss rules (`USDT > $20 → sell 30%`, `> $10 → top up to $30`) |
+| `iron_law.py` | `IronLawEngine` + `HUMAN_EXECUTION_GATE`: fail-closed enforcement with drift detection |
+| `audit.py` | Append-only, hash-chained JSONL decision log with `verify()` |
+| `simulator.py` | Deterministic paper-trading "tuition budget" engine that deliberately preserves failure samples |
+| `evolution.py` | Reproducible genetic algorithm over strategy parameters, constrained by the Iron Law |
+| `cost_monitor.py` | Model cost estimation with whitelist/blacklist enforcement |
+| `pipeline.py` / `main.py` | CLI orchestration (`--silent`, `--auto-confirm`, paper-only) |
+
+## Quick start
 
 ```bash
-# 进入项目目录
-cd LaoQu-Agent
-
-# 建议使用虚拟环境
 python -m venv .venv
-.venv\Scripts\activate
-
-# 安装依赖
-pip install -r requirements.txt
-
-# 复制环境变量模板
-copy .env.example .env
-
-# 运行
-python -m laoqu_agent
+.venv\Scripts\activate          # Windows
+# source .venv/bin/activate     # macOS / Linux
+pip install -e .
+pip install -r requirements.txt   # dev/test dependency (pytest)
+python -m laoqu_agent run --steps 40
 ```
 
-## 测试
+CLI examples:
+
+```bash
+python -m laoqu_agent run --steps 40 --generations 3 --audit-path ./audit.jsonl
+python -m laoqu_agent evolve --generations 5
+python -m laoqu_agent cost
+python -m laoqu_agent verify-audit --audit-path ./audit.jsonl
+python -m laoqu_agent run --silent --auto-confirm --steps 20
+```
+
+Or run the example script:
+
+```bash
+python examples/quickstart.py
+```
+
+Run tests:
 
 ```bash
 pytest
 ```
 
-## 与其他项目的关系
+## Design philosophy
 
-| 项目 | 路径 | 关系 |
-|------|------|------|
-| **本项目** | `C:\Users\quwei\LaoQu-Agent` | 新建独立仓库 |
-| laoqu_v38 等 | 其他目录 | **不混合、不拷贝、不依赖** |
+1. **Iron Law cannot drift.** Policy lives in a frozen dataclass; a SHA-256 fingerprint is checked before every evaluation.
+2. **Fail closed.** Any unknown override key, excessive leverage, disabled stop-loss, or missing human approval blocks the proposal.
+3. **Failures are tuition, not shame.** Losing paper trades and rejected proposals are logged as `FailureSample` records for strategy evolution.
+4. **Auditable by default.** Every committee vote, gate decision, and simulation result is written to a tamper-evident hash chain.
+
+## Relationship to LQ-V41-2
+
+The production LQ-V41-2 system (~764 Python files, ~218k lines, multi-node on Tencent Cloud / Oracle / Huawei Cloud Japan) adds distributed READY experiments, multi-LLM committee backends, unattended runtime, and multi-node failover. This repository distils its **safety-critical governance core** into a small, readable, dependency-free codebase that anyone can run and audit locally.
+
+## Roadmap
+
+- [ ] Pluggable LLM-backed `Reviewer` implementations with confidence logging
+- [ ] More failure-sample analytics and regression fixtures
+- [ ] Async multi-node experiment scheduler (paper-only)
+- [ ] CI workflow for `pytest` + security lint
+
+## Contributing
+
+Issues and PRs are welcome. Please read `AGENTS.md` first — in particular, never submit live-trading capabilities or Iron Law relaxations.
 
 ## License
 
-MIT
+MIT — see [LICENSE](LICENSE).
